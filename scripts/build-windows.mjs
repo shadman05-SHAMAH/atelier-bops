@@ -20,8 +20,9 @@ run("npm", ["run", "build", "--", "--webpack"]);
 
 const pkg = JSON.parse(readFileSync(resolve(root, "package.json"), "utf8"));
 const builderConfig = { ...pkg.build };
-// This is an artifact-only build; the upstream GitHub Releases publisher targets another repo.
-builderConfig.publish = [];
+// This is an artifact-only build; upstream GitHub release and platform settings target another repo.
+builderConfig.publish = null;
+builderConfig.win = null;
 // Relay/runner binaries are optional and aren't in a source checkout. Include them when present.
 builderConfig.extraResources = builderConfig.extraResources.filter((resource) => existsSync(resolve(root, resource.from)));
 // Use the API directly so the Windows target is selected separately from config.win.
