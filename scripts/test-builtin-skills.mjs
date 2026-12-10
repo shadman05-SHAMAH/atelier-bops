@@ -103,8 +103,8 @@ check("The labels: APPS_LABEL among them, each one clean, short, its own and wit
   }
 });
 
-check("The skills: seven, each with a slug a skill's folder takes, its own name, a short description, APPS_LABEL and a body", () => {
-  assert.equal(BUILTIN_SKILLS.length, 7);
+check("The skills: each with a slug a skill's folder takes, its own name, a short description, a known label and a body", () => {
+  assert.equal(BUILTIN_SKILLS.length, 10);
   const slugs = new Set();
   const names = new Set();
   for (const s of BUILTIN_SKILLS) {
@@ -119,7 +119,6 @@ check("The skills: seven, each with a slug a skill's folder takes, its own name,
     assert.ok(s.description.trim().length > 40, `${s.slug}: a description that says when to read it`);
     assert.ok(s.description.length < 220, `${s.slug}: description is ${s.description.length} characters`);
     assert.ok(`${s.name}: ${s.description}`.length <= NOTE_LINE_MAX, `${s.slug}: its line in a prompt is ${`${s.name}: ${s.description}`.length} characters, so it would be cut`);
-    assert.equal(s.label, APPS_LABEL, s.slug);
     assert.ok(BUILTIN_LABELS.some((l) => l.label === s.label), `${s.slug}: its label is one of BUILTIN_LABELS`);
     assert.equal(typeof s.body, "string");
     if (s.about !== undefined) assert.ok(typeof s.about === "string" && s.about.trim(), `${s.slug}: about`);

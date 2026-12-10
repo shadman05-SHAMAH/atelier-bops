@@ -9,6 +9,10 @@
   A team of AI bots that works for you on real computers. Chat with them like teammates, and they get the work done.
 </p>
 
+## Architecture and interior design studios
+
+This fork includes built-in playbooks for finding sourced project leads, booking consultations with permission, and notifying the studio owner after a meeting is confirmed. See [the studio workflow setup](docs/architecture-studio.md) to create the three specialists, configure connected tools and start a recurring lead scan.
+
 <p align="center">
   <a href="https://bops.bot/download/Bops.dmg"><b>Download for Mac</b></a>
   &nbsp;·&nbsp;

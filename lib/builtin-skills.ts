@@ -32,10 +32,62 @@ export type BuiltinSkill = {
 
 export const BUILTIN_LABELS: BuiltinLabel[] = [
   {
+    label: "Studio growth",
+    about: "Finding suitable architecture and interior design projects, booking qualified consultations with consent, and keeping the studio owner informed.",
+  },
+  {
     label: APPS_LABEL,
     about: "Building, versioning and deploying your workspace's apps with Ingot, Orgo's source control: read one before you change an app's code or put it live.",
   },
 ];
+
+const STUDIO_LEAD_RESEARCH = [
+  "# Find architecture and interior design leads",
+  "",
+  "## Research",
+  "1. Confirm the studio's service area, project types, minimum budget, capacity and ideal client with the owner. If missing, ask before broad research.",
+  "2. Search public sources for project signals: planning applications, commercial openings, property acquisitions, renovations, tenders, funding announcements and people explicitly seeking design help.",
+  "3. Respect each site's access rules, rate limits and terms. Use public business contact details only; never bypass a login, paywall, CAPTCHA or access control.",
+  "4. Record the organization or person, public source URL, project signal and date, location, likely service fit, public business contact path, and why the lead may be a fit.",
+  "5. Separate confirmed facts from estimates. Do not infer personal details or present an unverified budget, timeline or decision-maker as fact.",
+  "6. Deduplicate by organization, project and contact before adding a lead. Keep the source link and research date so the owner can verify it.",
+  "7. Score fit using the studio's criteria, project readiness, service area and evidence quality. Put weak or stale evidence in a review list instead of outreach.",
+  "8. Give the owner a concise digest with the strongest leads, evidence, source links, fit rationale and recommended next step.",
+  "",
+  "## Outreach boundary",
+  "Finding public information does not mean the person agreed to be contacted. Never cold-call, text or email a lead. Ask the owner to approve an outreach plan, and contact someone only through a permitted channel when the person has requested contact or the studio has documented a valid basis and any required consent.",
+].join("\n");
+
+const STUDIO_CONSULTATION = [
+  "# Book a studio consultation",
+  "",
+  "## Before calling",
+  "1. Read the lead record and source. Confirm the person asked for a call or that the studio has documented the required permission for this channel and region.",
+  "2. If permission is unclear, missing, withdrawn or on a do-not-contact list, do not call. Tell the owner what needs checking.",
+  "3. Use only the studio's configured, identified business number and approved call hours. Never spoof caller ID or conceal that you are an AI assistant calling for the studio.",
+  "4. Keep the call limited to the requested consultation: understand project type, location, stage, desired timing and the best contact details. Do not promise fees, design outcomes or availability.",
+  "",
+  "## Booking",
+  "1. Offer only available times from the connected studio calendar. Confirm the prospect's time zone and preferred meeting format.",
+  "2. Read back the date, time, duration, attendees and meeting location or video link. Get an explicit yes before creating the calendar event or sending an invitation.",
+  "3. If the person declines, asks not to be contacted, or requests a human, end politely, record the preference and notify the owner. Do not retry or enroll them in follow-up.",
+  "4. If no approved calling integration, calendar, permission record or available slot exists, do not improvise. Prepare a draft and ask the owner to complete the blocked step.",
+  "",
+  "## After the call",
+  "Record the outcome, consent or opt-out, project needs, agreed time and calendar event reference in the lead record. Never store payment, health or other unnecessary sensitive details.",
+].join("\n");
+
+const STUDIO_OWNER_BRIEF = [
+  "# Notify the owner about a booked meeting",
+  "",
+  "As soon as a consultation is confirmed, send the owner a concise internal update in the studio's designated channel. Include the prospect's name and organization, project type and location, meeting date and time with time zone, format or link, attendees, source of the lead, and any preparation requested.",
+  "",
+  "Confirm that the calendar event and invitation succeeded before saying the meeting is booked. If the calendar action failed or is awaiting approval, say it is pending and state the next step.",
+  "",
+  "Use only the owner contact and notification channel configured in the workspace. Do not forward prospect details to unrelated people or public channels. If no owner channel is configured, tell the owner in the current Bops chat and ask which persistent channel to use.",
+  "",
+  "Do not invent a meeting time, link, attendee, project detail or booking confirmation. For a cancellation, reschedule, no-show or opt-out, notify the owner with the actual outcome and update the lead record.",
+].join("\n");
 
 const WORK_ON_AN_APP = [
   "# Work on an app with Ingot",
@@ -336,6 +388,27 @@ const PREVIEW_ON_A_PUBLIC_URL = [
 ];
 
 export const BUILTIN_SKILLS: BuiltinSkill[] = [
+  {
+    slug: "bops-studio-lead-research",
+    name: "Find studio project leads",
+    description: "Read when researching architecture or interior design prospects: public project signals, evidence, fit, deduplication and safe outreach boundaries.",
+    label: "Studio growth",
+    body: STUDIO_LEAD_RESEARCH,
+  },
+  {
+    slug: "bops-studio-consultation",
+    name: "Book a studio consultation",
+    description: "Read before calling a prospect or booking a design consultation: permission checks, approved calling, calendar confirmation and opt-outs.",
+    label: "Studio growth",
+    body: STUDIO_CONSULTATION,
+  },
+  {
+    slug: "bops-studio-owner-brief",
+    name: "Notify the owner about a meeting",
+    description: "Read after a design consultation is booked, changed or canceled: send the owner a verified meeting brief through the configured internal channel.",
+    label: "Studio growth",
+    body: STUDIO_OWNER_BRIEF,
+  },
   {
     slug: "bops-work-on-an-app",
     name: "Work on an app with Ingot",
