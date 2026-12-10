@@ -21,7 +21,9 @@ const pkg = JSON.parse(readFileSync(resolve(root, "package.json"), "utf8"));
 const build = { ...pkg.build };
 // Relay/runner binaries are optional and aren't in a source checkout. Include them when present.
 build.extraResources = build.extraResources.filter((resource) => existsSync(resolve(root, resource.from)));
-const config = resolve(root, ".windows-builder.config.json");
+// Avoid platform-specific config filename patterns: electron-builder interprets those
+// files as Windows-only overrides and then rejects the nested `win` section.
+const config = resolve(root, "builder-config.json");
 writeFileSync(config, JSON.stringify(build, null, 2));
 try {
   // The runner is Windows x64 and build.win.target already selects NSIS. Don't pass --win here:
