@@ -12,7 +12,10 @@ const run = (command, args) => {
 };
 
 run("powershell.exe", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", resolve(root, "scripts/windows-icon.ps1")]);
-run("npm", ["run", "build"]);
+// The app's instrumentation module is also analyzed for Edge; on Windows, Next's Turbopack emits
+// an Ecmascript transform error for its conditional Node.js instrumentation import. Webpack builds
+// the same standalone output cleanly and is supported by this Next version.
+run("npm", ["run", "build", "--", "--webpack"]);
 
 const pkg = JSON.parse(readFileSync(resolve(root, "package.json"), "utf8"));
 const build = { ...pkg.build };
