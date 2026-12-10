@@ -24,7 +24,9 @@ build.extraResources = build.extraResources.filter((resource) => existsSync(reso
 const config = resolve(root, ".windows-builder.config.json");
 writeFileSync(config, JSON.stringify(build, null, 2));
 try {
-  run("npx", ["electron-builder", "--win", "nsis", "--x64", "--publish", "never", "--config", config]);
+  // The runner is Windows x64 and build.win.target already selects NSIS. Don't pass --win here:
+  // electron-builder 26 merges that flag as a platform config override, which rejects build.win.
+  run("npx", ["electron-builder", "--publish", "never", "--config", config]);
 } finally {
   rmSync(config, { force: true });
 }
