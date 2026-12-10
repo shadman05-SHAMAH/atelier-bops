@@ -55,6 +55,10 @@ function windowToken() {
  * from an earlier start reaches it too). A path too long for a socket goes in this user's own temp folder.
  */
 function renderSocket() {
+  if (process.platform === "win32") {
+    const id = crypto.createHash("sha256").update(app.getPath("userData")).digest("hex").slice(0, 24);
+    return `\\\\.\\pipe\\atelier-studio-render-${id}`;
+  }
   const file = path.join(app.getPath("userData"), "render.sock");
   return Buffer.byteLength(file) < 100 ? file : path.join(os.tmpdir(), "bops-render.sock");
 }
@@ -103,14 +107,15 @@ const output = (file, args, timeout = 3000) =>
  * it's taken as soon as it arrives, even when the rc left a background job holding the output open.
  * Asked once per launch; a server started again later uses the same.
  */
-const FALLBACK_PATH = ["/opt/homebrew/bin", "/usr/local/bin", "/usr/bin", "/bin", "/usr/sbin", "/sbin"];
+const FALLBACK_PATH = process.platform === "win32" ? (process.env.PATH ?? "").split(path.delimiter).filter(Boolean) : ["/opt/homebrew/bin", "/usr/local/bin", "/usr/bin", "/bin", "/usr/sbin", "/sbin"];
 const PATH_MARK = "__BOPS_PATH__";
 let shellPath;
 /** The login shell still being asked, so quitting can stop it. */
 let pathProbe;
 function loginPath() {
+  if (process.platform === "win32") return (shellPath ??= Promise.resolve(FALLBACK_PATH.join(path.delimiter)));
   shellPath ??= new Promise((resolve) => {
-    const fallback = [...new Set([...(process.env.PATH ?? "").split(":").filter(Boolean), ...FALLBACK_PATH])].join(":");
+    const fallback = [...new Set([...(process.env.PATH ?? "").split(path.delimiter).filter(Boolean), ...FALLBACK_PATH])].join(path.delimiter);
     let out = "";
     let done = false;
     const finish = (found, why) => {
@@ -225,6 +230,7 @@ async function whoAnswers() {
  * its id, name, user, parent and folder. Null when there's none, or it can't be seen (another user's).
  */
 async function listener() {
+  if (process.platform === "win32") return null;
   const out = (await output("lsof", ["-b", "-w", "-nP", `-iTCP:${PORT}`, "-sTCP:LISTEN", "-Fpc"])) ?? "";
   // One entry per process ("p<pid>" then "c<name>"); a port can have more than one (127.0.0.1 and ::1).
   const found = [...out.matchAll(/^p(\d+)\n(?:c(.*))?/gm)].map((m) => ({ pid: Number(m[1]), name: m[2] || "a program" })).filter((l) => l.pid > 1);
@@ -303,14 +309,32 @@ function packagedServer() {
   // ~/Library/Application Support/Bops/server, where everything but .data links into the bundle.
   const home = serverHome();
   fs.mkdirSync(path.join(home, ".data"), { recursive: true });
-  for (const name of fs.readdirSync(dir)) {
-    if (name === ".data" || name.startsWith(".env")) continue;
-    const link = path.join(home, name);
-    const st = fs.lstatSync(link, { throwIfNoEntry: false });
-    if (st && !st.isSymbolicLink()) continue;
-    if (st && fs.readlinkSync(link) === path.join(dir, name)) continue;
-    if (st) fs.unlinkSync(link);
-    fs.symlinkSync(path.join(dir, name), link);
+  if (process.platform === "win32") {
+    const sourceBuild = fs.readFileSync(path.join(dir, ".next", "BUILD_ID"), "utf8").trim();
+    let installedBuild = "";
+    try {
+      installedBuild = fs.readFileSync(path.join(home, ".next", "BUILD_ID"), "utf8").trim();
+    } catch {}
+    if (sourceBuild && sourceBuild !== installedBuild) {
+      fs.cpSync(dir, home, {
+        recursive: true,
+        force: true,
+        filter: (source) => {
+          const relative = path.relative(dir, source).split(path.sep);
+          return relative[0] !== ".data" && !relative[0]?.startsWith(".env");
+        },
+      });
+    }
+  } else {
+    for (const name of fs.readdirSync(dir)) {
+      if (name === ".data" || name.startsWith(".env")) continue;
+      const link = path.join(home, name);
+      const st = fs.lstatSync(link, { throwIfNoEntry: false });
+      if (st && !st.isSymbolicLink()) continue;
+      if (st && fs.readlinkSync(link) === path.join(dir, name)) continue;
+      if (st) fs.unlinkSync(link);
+      fs.symlinkSync(path.join(dir, name), link);
+    }
   }
   // Settings for this Mac (self-hosting, testing) go in ~/Library/Application Support/Bops/.env.local;
   // the app itself ships with no keys.
@@ -318,9 +342,9 @@ function packagedServer() {
   try {
     env = require("node:util").parseEnv(fs.readFileSync(path.join(app.getPath("userData"), ".env.local"), "utf8"));
   } catch {}
-  const relay = path.join(process.resourcesPath, "bin", "orgo-relay");
+  const relay = path.join(process.resourcesPath, "bin", process.platform === "win32" ? "orgo-relay.exe" : "orgo-relay");
   // The ingot command for the bots' computers, which the server copies onto one that works on an app (lib/server/ingot.ts).
-  const ingot = path.join(process.resourcesPath, "bin", "ingot");
+  const ingot = path.join(process.resourcesPath, "bin", process.platform === "win32" ? "ingot.exe" : "ingot");
   // What the server prints, for support: ~/Library/Logs/Bops/server.log. Each start adds to it (an
   // earlier start's error is often the one that matters); it starts over once it passes 5 MB.
   fs.mkdirSync(app.getPath("logs"), { recursive: true });
@@ -384,19 +408,21 @@ async function spawnServer() {
           PORT: String(PORT),
           BOPS_UI_TOKEN: windowToken(),
           BOPS_RENDER_SOCKET: renderSocket(),
+          BOPS_SECRET_DIR: path.join(app.getPath("userData"), "secrets"),
           // Only this Mac can reach the bundled server, unless its settings say BOPS_LISTEN_ALL=1:
           // bot computers' app calls and phone webhooks reach Bops over the tailnet, so they need
           // it (proxy.ts then lets other addresses reach only those paths).
           HOSTNAME: packaged.env.BOPS_LISTEN_ALL === "1" ? "0.0.0.0" : "127.0.0.1",
         },
         stdio: ["ignore", packaged.log, packaged.log],
-        detached: true,
+        detached: process.platform !== "win32",
       })
-    : spawn("npx", ["next", "dev", "--port", String(PORT)], {
+    : spawn(process.platform === "win32" ? "npx.cmd" : "npx", ["next", "dev", "--port", String(PORT)], {
         cwd: REPO,
-        env: { ...process.env, PATH, BOPS_UI_TOKEN: windowToken(), BOPS_RENDER_SOCKET: renderSocket() },
+        env: { ...process.env, PATH, BOPS_UI_TOKEN: windowToken(), BOPS_RENDER_SOCKET: renderSocket(), BOPS_SECRET_DIR: path.join(app.getPath("userData"), "secrets") },
         stdio: "ignore",
-        detached: true,
+        detached: process.platform !== "win32",
+        ...(process.platform === "win32" ? { shell: true, windowsHide: true } : {}),
       });
   if (packaged) fs.closeSync(packaged.log);
   server = child;
@@ -694,7 +720,7 @@ async function createWindow() {
     height: 860,
     minWidth: 1180,
     minHeight: 640,
-    title: "Bops",
+    title: "Atelier Studio",
     titleBarStyle: "hiddenInset",
     trafficLightPosition: { x: 14, y: 14 },
     backgroundColor: "#FFFFFF",
@@ -1346,7 +1372,7 @@ ipcMain.handle("update-install", () => restart());
 ipcMain.handle("update-auto", () => (updates ? { auto: updates.auto(), canSelfUpdate: updates.canSelfUpdate() } : null));
 ipcMain.handle("update-set-auto", (_, on) => updates?.setAuto(!!on) ?? null);
 
-app.setName("Bops");
+app.setName("Atelier Studio");
 /*
  * One Bops at a time. Every copy shares the same Application Support folder and server, so a second
  * one (another copy opened from a download, say) brings the first to the front and closes, instead
@@ -1364,7 +1390,7 @@ app.whenReady().then(() => {
   mainLog(`Bops ${app.getVersion()} opening (pid ${process.pid})`);
   if (process.platform === "darwin" && fs.existsSync(ICON)) app.dock.setIcon(nativeImage.createFromPath(ICON));
   // Release builds only: not `npm run app`, nor a build that runs the source folder (desktop/repo.json).
-  if (isRelease()) {
+  if (isRelease() && process.platform === "darwin") {
     updates = createUpdates({ autoUpdater, app, fs, path, note: updateNote, send: sendUpdate });
     // macOS logging out or shutting down quits Bops itself: that quit isn't held (see before-quit).
     powerMonitor.on("shutdown", () => (systemQuit = true));
@@ -1439,7 +1465,12 @@ app.on("will-quit", () => {
   // A server too stuck to act on SIGTERM would outlive Bops: stopped hard once its exit work's 8s are up.
   if (stopServer() && pid)
     try {
-      spawn("/bin/sh", ["-c", `sleep 10; kill -KILL -${pid} 2>/dev/null || kill -KILL ${pid} 2>/dev/null`], { detached: true, stdio: "ignore" }).unref();
+      if (process.platform === "win32") {
+        const timer = setTimeout(() => {
+          try { execFileSync("taskkill.exe", ["/PID", String(pid), "/T", "/F"], { windowsHide: true, stdio: "ignore" }); } catch {}
+        }, 10_000);
+        timer.unref();
+      } else spawn("/bin/sh", ["-c", `sleep 10; kill -KILL -${pid} 2>/dev/null || kill -KILL ${pid} 2>/dev/null`], { detached: true, stdio: "ignore" }).unref();
     } catch {}
   // A login shell still being asked for its PATH (a stuck ~/.zshrc) goes too.
   if (pathProbe)

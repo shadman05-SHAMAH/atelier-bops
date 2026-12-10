@@ -2,6 +2,7 @@
 const { contextBridge, ipcRenderer } = require("electron");
 
 contextBridge.exposeInMainWorld("bopsMac", {
+  platform: process.platform,
   screens: () => ipcRenderer.invoke("mac-screens"),
   openScreenSettings: () => ipcRenderer.invoke("mac-screen-settings"),
   // The Mac previews in a small window of their own that floats over every app.

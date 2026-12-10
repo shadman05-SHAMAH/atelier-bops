@@ -12,6 +12,7 @@
     "lint": "eslint",
     "app": "electron .",
     "app:build": "node -e \"require('fs').writeFileSync('desktop/repo.json', JSON.stringify({ path: process.cwd() }))\" && electron-builder --mac --dir -c.mac.identity=null",
+    "desktop:windows": "node scripts/build-windows.mjs",
     "app:install": "npm run app:build && rm -rf /Applications/Bops.app && ditto dist-desktop/mac-arm64/Bops.app /Applications/Bops.app",
     "fast": "next build && next start --port 3210",
     "app:release": "scripts/release.sh",
@@ -61,10 +62,10 @@
     "typescript": "^5"
   },
   "main": "desktop/main.cjs",
-  "productName": "Bops",
+  "productName": "Atelier Studio",
   "build": {
-    "appId": "ai.orgo.bops",
-    "productName": "Bops",
+    "appId": "studio.atelier.bops",
+    "productName": "Atelier Studio",
     "publish": [
       {
         "provider": "github",
@@ -157,6 +158,18 @@
     },
     "dmg": {
       "sign": false
+    },
+    "win": {
+      "target": ["nsis"],
+      "icon": "desktop/atelier-studio.ico",
+      "artifactName": "Atelier-Studio-Setup-${version}.${ext}",
+      "publisherName": "Atelier Studio"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
     }
   },
   "overrides": {

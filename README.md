@@ -25,6 +25,10 @@ This fork includes built-in playbooks for finding sourced project leads, booking
   <a href="#run-it-yourself">Self-host</a>
 </p>
 
+### Windows desktop build
+
+This fork can also be packaged as an x64 Windows installer. On a Windows laptop or Windows cloud PC, run `npm ci` and `npm run desktop:windows`; the installer is written to `dist-desktop`. To build without setting up Node locally, push the branch to GitHub, then open **Actions → Windows app → Run workflow** and download the `atelier-studio-windows` artifact from that run. Install the `.exe` on the laptop or inside the Windows cloud desktop (for example, over Remote Desktop). Each installation keeps its data and encrypted saved credentials in that Windows user's profile. Set up the studio lead and meeting workflow in [the setup guide](docs/architecture-studio.md) after launch. Windows screen access and macOS-specific automation are not available in this build.
+
 <p align="center">
   <a href="https://bops.bot"><img src="https://img.shields.io/badge/macOS-Apple%20silicon-E9FF3B?labelColor=0A0A0A" alt="macOS, Apple silicon"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-FSL--1.1--ALv2-E9FF3B?labelColor=0A0A0A" alt="License: FSL-1.1-ALv2"></a>

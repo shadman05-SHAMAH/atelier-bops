@@ -1,0 +1,28 @@
+import { spawnSync } from "node:child_process";
+import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = resolve(fileURLToPath(new URL("..", import.meta.url)));
+if (process.platform !== "win32") throw new Error("Build the Windows installer on Windows (or use the windows-app GitHub Action).");
+const run = (command, args) => {
+  const result = spawnSync(command, args, { cwd: root, stdio: "inherit", shell: process.platform === "win32", windowsHide: true });
+  if (result.error) throw result.error;
+  if (result.status !== 0) process.exit(result.status ?? 1);
+};
+
+run("powershell.exe", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", resolve(root, "scripts/windows-icon.ps1")]);
+run("npm", ["run", "build"]);
+
+const pkg = JSON.parse(readFileSync(resolve(root, "package.json"), "utf8"));
+const build = { ...pkg.build };
+// Relay/runner binaries are optional and aren't in a source checkout. Include them when present.
+build.extraResources = build.extraResources.filter((resource) => existsSync(resolve(root, resource.from)));
+const config = resolve(root, ".windows-builder.config.json");
+writeFileSync(config, JSON.stringify(build, null, 2));
+try {
+  run("npx", ["electron-builder", "--win", "nsis", "--x64", "--publish", "never", "--config", config]);
+} finally {
+  rmSync(config, { force: true });
+}
+console.log("Windows installer created in dist-desktop.");
