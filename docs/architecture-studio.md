@@ -14,6 +14,12 @@ In the main bot's chat, ask it to create three specialists and give each its mat
 2. **Consultation Coordinator** — contact only people who requested a call or whose required permission is documented, then arrange consultations.
 3. **Studio Coordinator** — notify the owner of confirmed, changed and canceled meetings.
 
+You can start with this request, filling in the bracketed studio details:
+
+```text
+Set up our architecture and interior design lead team. Create Project Scout, Consultation Coordinator, and Studio Coordinator. Give each its matching Studio growth playbook as its first task. Our service area is [area], our project types are [types], our minimum project size is [size], and our time zone is [time zone]. Ask me for any other missing lead criteria, calendar connection, calling permission process, working hours, or owner notification channel. Project Scout may research and prepare a weekly sourced lead digest, but must not contact prospects. The Consultation Coordinator may call only when documented permission exists and must honor opt-outs. The Studio Coordinator must report a meeting only after the calendar confirms it.
+```
+
 Give the bots the firm's service area, project types, minimum project size, capacity, preferred clients, working hours, time zone, meeting length and owner notification channel. Do not put private client data or credentials in these instructions.
 
 ## Connect the studio's tools
