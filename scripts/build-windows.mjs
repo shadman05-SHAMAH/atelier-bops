@@ -1,7 +1,8 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { build as buildElectron, Platform } from "electron-builder";
 
 const root = resolve(fileURLToPath(new URL("..", import.meta.url)));
 if (process.platform !== "win32") throw new Error("Build the Windows installer on Windows (or use the windows-app GitHub Action).");
@@ -18,18 +19,9 @@ run("powershell.exe", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", reso
 run("npm", ["run", "build", "--", "--webpack"]);
 
 const pkg = JSON.parse(readFileSync(resolve(root, "package.json"), "utf8"));
-const build = { ...pkg.build };
+const builderConfig = { ...pkg.build };
 // Relay/runner binaries are optional and aren't in a source checkout. Include them when present.
-build.extraResources = build.extraResources.filter((resource) => existsSync(resolve(root, resource.from)));
-// Avoid platform-specific config filename patterns: electron-builder interprets those
-// files as Windows-only overrides and then rejects the nested `win` section.
-const config = resolve(root, "builder-config.json");
-writeFileSync(config, JSON.stringify(build, null, 2));
-try {
-  // The runner is Windows x64 and build.win.target already selects NSIS. Don't pass --win here:
-  // electron-builder 26 merges that flag as a platform config override, which rejects build.win.
-  run("npx", ["electron-builder", "--publish", "never", "--config", config]);
-} finally {
-  rmSync(config, { force: true });
-}
+builderConfig.extraResources = builderConfig.extraResources.filter((resource) => existsSync(resolve(root, resource.from)));
+// Use the API directly so the Windows target is selected separately from config.win.
+await buildElectron({ targets: Platform.WINDOWS.createTarget("nsis"), config: builderConfig });
 console.log("Windows installer created in dist-desktop.");
